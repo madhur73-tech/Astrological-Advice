@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cosmic Love AI - Enhanced Report</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<style>
+* { margin:0; padding:0; box-sizing:border-box; font-family:'Segoe UI',sans-serif; }
+
+body { 
+  min-height:100vh; 
+  /* Remove flex centering */
+  /* display:flex; justify-content:center; align-items:center; */
+  background: linear-gradient(45deg, #1a1a40, #302b63, #0f0c29, #4a1a56);
+  background-size: 600% 600%; 
+  animation: gradientBG 20s ease infinite; 
+  color:white; 
+  overflow-y:auto; /* enable vertical scroll if needed */
+  padding:20px; /* add some space around the card */
+}
+
+/* Center card horizontally only */
+.card {
+  margin:0 auto; /* center horizontally */
+  width:95%; 
+  max-width:600px; 
+  background:rgba(255,255,255,0.08); 
+  backdrop-filter:blur(18px); 
+  border-radius:25px; 
+  padding:35px; 
+  box-shadow:0 0 40px rgba(255,50,200,0.4); 
+  animation:cardGlow 6s ease-in-out infinite alternate; 
+  z-index:2; 
+}
+
+@keyframes cardGlow { 0%{box-shadow:0 0 40px rgba(255,50,200,0.4);}100%{box-shadow:0 0 60px rgba(255,50,200,0.8);} }
+h1 { font-size: 2rem; } /* scales with user's default font size */
+h2 { font-size: 1.5rem; }
+input,button { width:100%; padding:12px; margin:10px 0; border-radius:10px; border:none; font-size:15px; }
+input { background:rgba(255,255,255,0.15); color:white; }
+input::placeholder { color:#ddd; }
+button { background:linear-gradient(90deg,#ff4b8b,#ff1f6d); color:white; font-weight:bold; cursor:pointer; transition:0.3s; }
+button:hover { transform:scale(1.05); }
+.hidden { display:none; }
+.progress-container { width:100%; background:rgba(255,255,255,0.2); border-radius:20px; margin:15px 0; overflow:hidden; }
+.progress-bar { height:20px; width:0%; border-radius:20px; background:linear-gradient(90deg,#00ffcc,#00ccff); transition:width 2s ease-in-out; box-shadow:0 0 10px #00ffcc,0 0 20px #00ccff; position:relative; }
+
+.zodiac-icon { font-size:28px; margin-right:10px; color:#ff9ecf; }
+.logout { background:linear-gradient(90deg,#ff1f6d,#ff4b8b); margin-top:15px; }
+
+/* Enhanced report styles for download */
+#reportCard { 
+  width:600px; padding:30px; border-radius:25px; background:linear-gradient(135deg,#302b63,#1a1a40); 
+  color:white; text-align:center; box-shadow:0 0 30px rgba(255,50,200,0.7); font-family:'Segoe UI',sans-serif;
+}
+#reportCard h2 { font-size:28px; margin-bottom:15px; }
+#reportCard p { font-size:16px; line-height:1.5em; margin:8px 0; white-space: pre-line; }
+#reportCard .progress-container { height:22px; border-radius:15px; margin:15px 0; }
+#reportCard .progress-bar { height:100%; border-radius:15px; }
+</style>
+</head>
+<body>
+
+<div class="card">
+<!-- PASSWORD SCREEN -->
+<div id="passwordScreen" class="fade show">
+  <h1>💞 Love Compatibility & Guidance 💞</h1>
+  <input type="password" id="sitePassword" placeholder="Enter Password to Access">
+  <button onclick="checkPassword()">Unlock</button>
+  <p style="color:#ff9ecf; font-size:14px;">
+    Don’t have a password? Pay using UPI: <strong>yourupi@bank</strong><br>
+    After payment of 10 rupees, send screenshot to get your unique password.
+  </p>
+</div>
+
+<!-- APP SCREEN -->
+<div id="appScreen" class="fade hidden">
+  <h2>Love Compatibility Portal 💘</h2>
+  <input type="text" id="name" placeholder="Enter Your Name">
+  <label>Your Date of Birth</label>
+  <input type="date" id="dob">
+  <label>Enter Your Crush/Partner's Date of Birth 💕</label>
+  <input type="date" id="partnerDob">
+  <button onclick="generateReport()">Reveal My Love Destiny</button>
+
+  <div class="result-box hidden" id="resultBox">
+    <p><strong><span class="zodiac-icon" id="iconUser"></span>Your Sign:</strong> <span id="userSign"></span></p>
+    <p><strong><span class="zodiac-icon" id="iconPartner"></span>Partner Sign:</strong> <span id="partnerSign"></span></p>
+    <div class="progress-container">
+      <div class="progress-bar" id="progressBar"></div>
+    </div>
+    <p><strong>Compatibility:</strong> <span id="scoreText"></span></p>
+    <h3>🔮 AI Love Prediction</h3>
+    <p id="aiPrediction"></p>
+    <button id="downloadBtn" onclick="downloadReport()">📥 Download Mystical Report</button>
+  </div>
+  <button class="logout" onclick="logout()">Logout</button>
+</div>
+</div>
+
+<!-- Hidden report card for download -->
+<div id="reportCard" class="hidden">
+  <h2>✨ Cosmic Love Report ✨</h2>
+  <p><span id="rIconUser" class="zodiac-icon"></span><strong>Your Sign:</strong> <span id="rUserSign"></span></p>
+  <p><span id="rIconPartner" class="zodiac-icon"></span><strong>Partner Sign:</strong> <span id="rPartnerSign"></span></p>
+  <div class="progress-container">
+    <div class="progress-bar" id="rProgressBar"></div>
+  </div>
+  <p><strong>Compatibility:</strong> <span id="rScoreText"></span></p>
+  <h3>🔮 AI Love Prediction</h3>
+  <p id="rAIPrediction"></p>
+</div>
+
+<script>
+const allowedPasswords = ["Harsh","Madhur"];
+function checkPassword(){
+  const pass = document.getElementById("sitePassword").value.trim();
+  if(allowedPasswords.includes(pass)){
+    fadeTransition(document.getElementById("passwordScreen"), document.getElementById("appScreen"));
+  } else alert("Incorrect password! Pay via UPI to get your unique password.");
+}
+function fadeTransition(hideEl, showEl){
+  hideEl.classList.remove("show");
+  setTimeout(()=>{
+    hideEl.classList.add("hidden");
+    showEl.classList.remove("hidden");
+    showEl.classList.add("show");
+  },500);
+}
+function logout(){ location.reload(); }
+
+/* Zodiac logic */
+function getZodiac(d,m){
+  const signs = [
+    { name:"Capricorn", icon:"♑" }, { name:"Aquarius", icon:"♒" }, { name:"Pisces", icon:"♓" },
+    { name:"Aries", icon:"♈" }, { name:"Taurus", icon:"♉" }, { name:"Gemini", icon:"♊" },
+    { name:"Cancer", icon:"♋" }, { name:"Leo", icon:"♌" }, { name:"Virgo", icon:"♍" },
+    { name:"Libra", icon:"♎" }, { name:"Scorpio", icon:"♏" }, { name:"Sagittarius", icon:"♐" }
+  ];
+  if((m==3&&d>=21)||(m==4&&d<=19)) return signs[3];
+  if((m==4&&d>=20)||(m==5&&d<=20)) return signs[4];
+  if((m==5&&d>=21)||(m==6&&d<=20)) return signs[5];
+  if((m==6&&d>=21)||(m==7&&d<=22)) return signs[6];
+  if((m==7&&d>=23)||(m==8&&d<=22)) return signs[7];
+  if((m==8&&d>=23)||(m==9&&d<=22)) return signs[8];
+  if((m==9&&d>=23)||(m==10&&d<=22)) return signs[9];
+  if((m==10&&d>=23)||(m==11&&d<=21)) return signs[10];
+  if((m==11&&d>=22)||(m==12&&d<=21)) return signs[11];
+  if((m==12&&d>=22)||(m==1&&d<=19)) return signs[0];
+  if((m==1&&d>=20)||(m==2&&d<=18)) return signs[1];
+  return signs[2];
+}
+
+/* Zodiac insights */
+const zodiacInsights = {
+  "Aries":{"Libra":"Balance of fire & air sparks excitement.","Taurus":"Different paces, passion prevails.","default":"Explore and enjoy your unique energies!"},
+  "Taurus":{"Scorpio":"Deep emotional intensity unites you.","Gemini":"Learning to adapt brings growth.","default":"Explore and enjoy your unique energies!"},
+  "Gemini":{"Sagittarius":"Adventure and curiosity bind you.","Cancer":"Patience is needed to sync.","default":"Explore and enjoy your unique energies!"},
+  "Cancer":{"Capricorn":"Emotional depth meets stability.","Leo":"Different styles, care can grow.","default":"Explore and enjoy your unique energies!"},
+  "Leo":{"Aquarius":"Exciting communication.","Virgo":"Balance needed for harmony.","default":"Explore and enjoy your unique energies!"},
+  "Virgo":{"Pisces":"Complementary strengths can thrive.","Libra":"Requires patience.","default":"Explore and enjoy your unique energies!"},
+  "Libra":{"Aries":"Mental & romantic sparks.","Sagittarius":"Adventure & balance work well.","default":"Explore and enjoy your unique energies!"},
+  "Scorpio":{"Taurus":"Deep emotional bonding.","Capricorn":"Strong goals, intense emotions.","default":"Explore and enjoy your unique energies!"},
+  "Sagittarius":{"Gemini":"Curiosity & adventure thrive.","Leo":"Passionate fun together.","default":"Explore and enjoy your unique energies!"},
+  "Capricorn":{"Cancer":"Emotional depth & grounded energy.","Scorpio":"Strong determination & loyalty.","default":"Explore and enjoy your unique energies!"},
+  "Aquarius":{"Leo":"Unconventional excitement.","Sagittarius":"Freedom & fun together.","default":"Explore and enjoy your unique energies!"},
+  "Pisces":{"Virgo":"Complementary energies.","Capricorn":"Patience & understanding needed.","default":"Explore and enjoy your unique energies!"}
+};
+
+/* Daily love tips */
+const loveTips = [
+  "Share your dreams openly 🌠","Small gestures matter 💌","Trust builds slowly 🕊️",
+  "Sometimes giving space is best 🌿","Celebrate differences ✨"
+];
+
+/* Long AI Prediction Logic */
+function generateAIPrediction(score, userSign, partnerSign) {
+  let lines = [];
+
+  if(score > 85) {
+    lines.push(`✨ The cosmic energies are strongly aligned for ${userSign} and ${partnerSign}. You share an intense, magnetic bond that draws you closer every day.`);
+  } else if(score > 70) {
+    lines.push(`🌟 ${userSign} and ${partnerSign} have a harmonious connection. Your energies complement each other and create a nurturing, balanced dynamic.`);
+  } else if(score > 55) {
+    lines.push(`🌙 The stars indicate moderate compatibility for ${userSign} and ${partnerSign}. There is potential, but it will require conscious effort and understanding.`);
+  } else {
+    lines.push(`🌌 The cosmic alignment suggests challenges between ${userSign} and ${partnerSign}. Patience, communication, and empathy will be essential.`);
+  }
+
+  lines.push(`💖 Strengths: Your relationship benefits from shared curiosity, emotional support, and playful moments that keep the connection vibrant.`);
+  lines.push(`⚡ Challenges: Differences in pace, emotional expression, or priorities may cause occasional friction. Recognizing these differences is key to growth.`);
+  lines.push(`🌱 Advice: Practice open communication, active listening, and empathy. Focus on understanding each other's dreams and fears.`);
+  lines.push(`💌 Romance: Plan shared adventures, small surprises, and heartfelt gestures to strengthen your emotional connection.`);
+  lines.push(`🌟 Growth: Embrace patience, celebrate differences, and support each other’s personal goals. Mutual respect is your foundation.`);
+  lines.push(`🔮 Zodiac Insight: ${userSign} and ${partnerSign} energies interact uniquely. Use this awareness to enhance understanding and emotional bonding.`);
+  lines.push(`✨ Encouragement: Every challenge is an opportunity to deepen love. Your journey together is a cosmic dance of learning and connection.`);
+  lines.push(`🌙 Remember: The stars guide, but love is what you build together. Keep your hearts open to the universe.`);
+  const tip = loveTips[Math.floor(Math.random()*loveTips.length)];
+  lines.push(`💡 Daily Tip: ${tip}`);
+
+  return lines.join('\n\n');
+}
+
+/* Main Report */
+function generateReport(){
+  const name = document.getElementById("name").value;
+  const dob = new Date(document.getElementById("dob").value);
+  const partnerDob = new Date(document.getElementById("partnerDob").value);
+  if(!name||!dob||!partnerDob) return alert("Please fill all fields.");
+
+  const userSignObj = getZodiac(dob.getDate(), dob.getMonth()+1);
+  const partnerSignObj = getZodiac(partnerDob.getDate(), partnerDob.getMonth()+1);
+
+  document.getElementById("iconUser").innerText = userSignObj.icon;
+  document.getElementById("iconPartner").innerText = partnerSignObj.icon;
+  document.getElementById("userSign").innerText = userSignObj.name;
+  document.getElementById("partnerSign").innerText = partnerSignObj.name;
+
+  const score = Math.floor(Math.random()*31)+60;
+  document.getElementById("scoreText").innerText = score+"%";
+
+  const bar = document.getElementById("progressBar");
+  bar.style.width="0%";
+  setTimeout(()=>{ bar.style.width = score+"%"; },100);
+
+  const prediction = generateAIPrediction(score,userSignObj.name,partnerSignObj.name);
+
+  document.getElementById("aiPrediction").innerText = prediction;
+  document.getElementById("resultBox").classList.remove("hidden");
+
+  // Fill reportCard
+  document.getElementById("rIconUser").innerText = userSignObj.icon;
+  document.getElementById("rIconPartner").innerText = partnerSignObj.icon;
+  document.getElementById("rUserSign").innerText = userSignObj.name;
+  document.getElementById("rPartnerSign").innerText = partnerSignObj.name;
+  document.getElementById("rScoreText").innerText = score+"%";
+  document.getElementById("rProgressBar").style.width="0%";
+  setTimeout(()=>{ document.getElementById("rProgressBar").style.width=score+"%"; },100);
+  document.getElementById("rAIPrediction").innerText = prediction;
+}
+
+/* Download enhanced report image */
+function downloadReport(){
+  const element = document.getElementById("reportCard");
+  element.classList.remove("hidden");
+  html2canvas(element).then(canvas=>{
+    const link = document.createElement("a");
+    link.download = "CosmicLoveMysticalReport.png";
+    link.href = canvas.toDataURL("image/png");
+    link.click();
+    element.classList.add("hidden");
+  });
+}
+</script>
+</body>
+</html>
